@@ -91,6 +91,9 @@ def _make_controller(autotracking_enabled: bool) -> OnvifController:
     thread and reach out to the camera."""
     config = _config(autotracking_enabled)
     controller = OnvifController.__new__(OnvifController)
+    controller._joysticks = {}
+    controller._joystick_closing = False
+    controller._legacy_commands = {}
     controller.config = config
     controller.cams = {CAMERA: {"onvif": _make_onvif_camera(), "init": False}}
     controller.failed_cams = {}
