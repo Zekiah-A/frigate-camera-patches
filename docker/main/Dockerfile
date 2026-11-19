@@ -60,10 +60,18 @@ ARG DEBIAN_FRONTEND
 RUN --mount=type=bind,source=docker/main/build_intel_media_driver.sh,target=/deps/build_intel_media_driver.sh \
     /deps/build_intel_media_driver.sh
 
-FROM wget AS go2rtc
+FROM --platform=$BUILDPLATFORM golang:1.25-bookworm AS go2rtc
 ARG TARGETARCH
-RUN --mount=type=bind,source=docker/main/install_go2rtc.sh,target=/deps/install_go2rtc.sh \
-    /deps/install_go2rtc.sh
+WORKDIR /src
+# Match the go2rtc v1.9.14 pin in install_go2rtc.sh.
+RUN git init && git fetch --depth=1 https://github.com/AlexxIT/go2rtc.git b5948cfb25404cc5cb37b166ecaa2dca20b11d4b && git checkout --detach FETCH_HEAD
+COPY docker/go2rtc/register-kp2p.patch /tmp/register-kp2p.patch
+RUN git apply --unidiff-zero /tmp/register-kp2p.patch
+COPY docker/go2rtc/kp2p internal/kp2p
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go test ./internal/kp2p && CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH \
+    go build -trimpath -o /rootfs/usr/local/go2rtc/bin/go2rtc .
 
 FROM wget AS tempio
 ARG TARGETARCH

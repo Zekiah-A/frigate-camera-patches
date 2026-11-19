@@ -12,6 +12,7 @@ import {
 } from "@/api/ws";
 import CameraFeatureToggle from "@/components/dynamic/CameraFeatureToggle";
 import FilterSwitch from "@/components/filter/FilterSwitch";
+import HoldToTalk from "@/components/player/HoldToTalk";
 import LivePlayer from "@/components/player/LivePlayer";
 import StreamTechnologySelect from "@/components/player/StreamTechnologySelect";
 import LiveStreamSelect from "@/components/player/LiveStreamSelect";
@@ -535,7 +536,7 @@ export default function LiveCameraView({
         }
         break;
       case "t":
-        if (supports2WayTalk && talkAvailable) {
+        if (supports2WayTalk && talkAvailable && !camera.live.push_to_talk) {
           toggleMic();
           return true;
         }
@@ -786,7 +787,15 @@ export default function LiveCameraView({
                 disabled={!cameraEnabled || debug}
               />
             )}
-            {supports2WayTalk && (
+            {supports2WayTalk && camera.live.push_to_talk && (
+              <HoldToTalk
+                key={JSON.stringify([camera.name, streamName])}
+                active={mic}
+                disabled={!cameraEnabled || debug || !talkAvailable}
+                setActive={setMic}
+              />
+            )}
+            {supports2WayTalk && !camera.live.push_to_talk && (
               <CameraFeatureToggle
                 className="p-2 md:p-0"
                 variant={fullscreen ? "overlay" : "primary"}

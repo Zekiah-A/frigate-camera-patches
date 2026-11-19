@@ -122,6 +122,7 @@ export interface CameraConfig {
     quality: number;
     streams: { [key: string]: string };
     transcode: LiveTranscodeConfig;
+    push_to_talk: boolean;
   };
   lpr: {
     enabled: boolean;

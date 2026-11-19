@@ -7,6 +7,7 @@
   "twoWayTalk": {
     "enable": "Enable Two Way Talk",
     "disable": "Disable Two Way Talk",
+    "hold": "Hold to talk",
     "requiresWebRTC": "Two-way talk requires WebRTC, which is unavailable",
     "error": {
       "microphone": "Two-way talk could not access your microphone",
