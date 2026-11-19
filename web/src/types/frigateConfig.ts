@@ -48,6 +48,7 @@ export type LiveTranscodeConfig = {
 };
 
 export interface CameraConfig {
+  patches?: { id: string }[];
   friendly_name: string;
   audio: {
     enabled: boolean;
