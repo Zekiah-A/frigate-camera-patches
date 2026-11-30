@@ -125,7 +125,7 @@ class OnvifConfig(FrigateBaseModel):
     joystick: bool = Field(
         default=False,
         title="PTZ joystick",
-        description="Enable analog pan and tilt in Live view on cameras that support bounded continuous movement. Requires autotracking to be off.",
+        description="Show a directional joystick in Live view on cameras with ONVIF pan and tilt.",
     )
     autotracking: PtzAutotrackConfig = Field(
         default_factory=PtzAutotrackConfig,

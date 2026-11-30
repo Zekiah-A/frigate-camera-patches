@@ -1,5 +1,9 @@
 import { expect, test } from "../fixtures/frigate-test";
-import { installWsFrameCapture, waitForWsFrame } from "../helpers/ws-frames";
+import {
+  installWsFrameCapture,
+  readWsFrames,
+  waitForWsFrame,
+} from "../helpers/ws-frames";
 
 const CAMERA = "front_door";
 
@@ -9,7 +13,7 @@ test.beforeEach(async ({ frigateApp }) => {
     config: {
       cameras: {
         [CAMERA]: {
-          onvif: { host: "camera.example" },
+          onvif: { host: "camera.example", joystick: true },
           patches: [{ id: "fixture" }],
         },
       },
@@ -123,4 +127,32 @@ test("unpatched cameras do not show the patch controls", async ({
   await expect(
     page.getByRole("region", { name: "Camera controls" }),
   ).toHaveCount(0);
+});
+
+test("the directional joystick sends native PTZ commands and stops on release", async ({
+  frigateApp,
+}) => {
+  const { page } = frigateApp;
+  if (frigateApp.isMobile) {
+    await page.getByRole("button", { name: "Move", exact: true }).tap();
+  }
+
+  const joystick = page.getByRole("group", { name: "Pan and tilt joystick" });
+  await expect(joystick).toBeVisible();
+  if (frigateApp.isMobile) {
+    await joystick.tap({ position: { x: 68, y: 40 } });
+  } else {
+    await joystick.focus();
+    await page.keyboard.press("ArrowRight");
+  }
+
+  await expect
+    .poll(async () => {
+      const frames = await readWsFrames(page);
+      return frames
+        .map((frame) => JSON.parse(frame))
+        .filter((frame) => frame.topic === `${CAMERA}/ptz`)
+        .map((frame) => frame.payload);
+    })
+    .toEqual(["MOVE_RIGHT", "STOP"]);
 });

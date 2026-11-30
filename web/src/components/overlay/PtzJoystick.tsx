@@ -1,58 +1,31 @@
-import { useWsUpdate } from "@/api/ws";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 
-const REFRESH_INTERVAL = 180;
 const DEAD_ZONE = 0.17;
 const ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
-let nextGesture = 0;
+type Direction = "MOVE_LEFT" | "MOVE_RIGHT" | "MOVE_UP" | "MOVE_DOWN";
 
-export default function PtzJoystick({ camera }: { camera: string }) {
+export default function PtzJoystick({
+  sendPtz,
+}: {
+  sendPtz: (payload: string, retain?: boolean, buffer?: boolean) => void;
+}) {
   const { t } = useTranslation(["views/live"]);
   const instructionsId = useId();
-  const send = useWsUpdate();
-  const gesture = useRef<number | null>(null);
   const input = useRef<number | "keyboard" | null>(null);
+  const direction = useRef<Direction | null>(null);
   const keys = useRef(new Set<string>());
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const vector = useRef({ x: 0, y: 0 });
-  const [position, setPosition] = useState(vector.current);
-
-  const command = useCallback(
-    (phase: "start" | "move" | "stop") => {
-      if (gesture.current === null) return;
-      send(
-        {
-          topic: `${camera}/ptz_joystick`,
-          payload: { phase, gesture: gesture.current, ...vector.current },
-          retain: false,
-        },
-        // A queued start could be replayed after the operator let go.
-        false,
-      );
-    },
-    [camera, send],
-  );
-
-  const start = (source: number | "keyboard") => {
-    input.current = source;
-    gesture.current = nextGesture++;
-    command("start");
-    timer.current = setInterval(() => command("move"), REFRESH_INTERVAL);
-  };
+  const [position, setPosition] = useState({ x: 0, y: 0 });
 
   const stop = useCallback(() => {
-    if (gesture.current === null) return;
-    if (timer.current !== null) clearInterval(timer.current);
-    timer.current = null;
-    command("stop");
-    gesture.current = null;
+    if (input.current === null) return;
+    if (direction.current !== null) sendPtz("STOP");
+    direction.current = null;
     input.current = null;
     keys.current.clear();
-    vector.current = { x: 0, y: 0 };
-    setPosition(vector.current);
-  }, [command]);
+    setPosition({ x: 0, y: 0 });
+  }, [sendPtz]);
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -73,8 +46,28 @@ export default function PtzJoystick({ camera }: { camera: string }) {
   const setVector = (x: number, y: number) => {
     const magnitude = Math.hypot(x, y);
     const scale = magnitude < DEAD_ZONE ? 0 : 1 / Math.max(magnitude, 1);
-    vector.current = { x: x * scale, y: y * scale };
-    setPosition(vector.current);
+    setPosition({ x: x * scale, y: y * scale });
+
+    let nextDirection: Direction | null = null;
+    if (scale !== 0) {
+      nextDirection =
+        Math.abs(x) >= Math.abs(y)
+          ? x > 0
+            ? "MOVE_RIGHT"
+            : "MOVE_LEFT"
+          : y > 0
+            ? "MOVE_UP"
+            : "MOVE_DOWN";
+    }
+    if (nextDirection === direction.current) return;
+
+    direction.current = nextDirection;
+    if (nextDirection) {
+      // A movement request must not start after the socket reconnects.
+      sendPtz(nextDirection, false, false);
+    } else {
+      sendPtz("STOP");
+    }
   };
 
   const updatePointer = (event: PointerEvent<HTMLDivElement>) => {
@@ -110,9 +103,9 @@ export default function PtzJoystick({ camera }: { camera: string }) {
     event.preventDefault();
     event.stopPropagation();
     if (event.repeat || typeof input.current === "number") return;
+    input.current = "keyboard";
     keys.current.add(event.key);
     updateKeyboard();
-    if (input.current === null) start("keyboard");
   };
 
   const onKeyUp = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -145,8 +138,8 @@ export default function PtzJoystick({ camera }: { camera: string }) {
         event.preventDefault();
         event.currentTarget.focus({ preventScroll: true });
         event.currentTarget.setPointerCapture(event.pointerId);
+        input.current = event.pointerId;
         updatePointer(event);
-        start(event.pointerId);
       }}
       onPointerMove={(event) => {
         if (event.pointerId === input.current) updatePointer(event);

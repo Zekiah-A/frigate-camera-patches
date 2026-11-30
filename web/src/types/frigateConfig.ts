@@ -202,6 +202,7 @@ export interface CameraConfig {
     };
   };
   onvif: {
+    joystick: boolean;
     autotracking: {
       calibrate_on_startup: boolean;
       enabled: boolean;

@@ -706,6 +706,7 @@ export default function LiveCameraView({
       }
       camera={camera.name}
       enabled={cameraEnabled}
+      showJoystick={camera.onvif.joystick}
       clickOverlay={showClickOverlay}
       setClickOverlay={setClickOverlay}
     />

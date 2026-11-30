@@ -23,6 +23,7 @@ from frigate.camera_patches.provider import (
     PatchControlDuration,
     PatchError,
 )
+from frigate.util.env import FRIGATE_ENV_VARS
 
 _STATUS = "/netsdk/v2/Stat"
 _AUDIO = "/netsdk/audio/encode/channel/101"
@@ -136,9 +137,6 @@ class NetSdkPatch(CameraPatch):
             ) from None
 
     def __init__(self, camera_name: str, settings: dict[str, JsonValue]) -> None:
-        # Import after configuration parsing because config also imports the registry.
-        from frigate.config.env import FRIGATE_ENV_VARS
-
         super().__init__(camera_name, settings)
         try:
             config = NetSdkSettings.model_validate(settings)

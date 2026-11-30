@@ -43,7 +43,7 @@ class TestNetSdkPatch(unittest.IsolatedAsyncioTestCase):
             "password_env": "FRIGATE_NETSDK_TEST_PASSWORD",
         }
         with patch.dict(
-            "frigate.config.env.FRIGATE_ENV_VARS",
+            "frigate.util.env.FRIGATE_ENV_VARS",
             {"FRIGATE_NETSDK_TEST_PASSWORD": ""},
             clear=True,
         ):
@@ -201,7 +201,7 @@ class TestNetSdkPatch(unittest.IsolatedAsyncioTestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 self.provider.validate_settings({**self.settings, **invalid})
         with (
-            patch.dict("frigate.config.env.FRIGATE_ENV_VARS", {}, clear=True),
+            patch.dict("frigate.util.env.FRIGATE_ENV_VARS", {}, clear=True),
             self.assertRaisesRegex(PatchError, "credential is unavailable"),
         ):
             NetSdkPatch("test_camera", self.settings)
