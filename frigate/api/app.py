@@ -338,6 +338,10 @@ def config(
 
         camera_dict = config["cameras"][camera_name]
 
+        if not is_admin:
+            for patch in camera_dict.get("patches", []):
+                patch.pop("settings", None)
+
         # redact onvif credentials
         onvif_dict = camera_dict.get("onvif", {})
         if onvif_dict:

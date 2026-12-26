@@ -17,6 +17,7 @@ from frigate.api import (
     analytics,
     auth,
     camera,
+    camera_patches,
     chat,
     classification,
     debug_replay,
@@ -33,6 +34,7 @@ from frigate.api import (
 )
 from frigate.api import app as main_app
 from frigate.api.auth import get_jwt_secret, limiter, require_admin_by_default
+from frigate.camera_patches.runtime import CameraPatchRuntime
 from frigate.comms.dispatcher import Dispatcher
 from frigate.comms.event_metadata_updater import (
     EventMetadataPublisher,
@@ -91,7 +93,11 @@ def create_fastapi_app(
                 replay_manager, lambda: app.frigate_config, config_publisher
             )
         )
-        yield
+        app.camera_patches.start()
+        try:
+            yield
+        finally:
+            await app.camera_patches.close()
 
     logger.info("Starting FastAPI app")
     app = FastAPI(
@@ -147,6 +153,7 @@ def create_fastapi_app(
     app.include_router(analytics.router)
     app.include_router(auth.router)
     app.include_router(camera.router)
+    app.include_router(camera_patches.router)
     app.include_router(chat.router)
     app.include_router(classification.router)
     app.include_router(review.router)
@@ -163,6 +170,7 @@ def create_fastapi_app(
     app.include_router(debug_replay.router)
     # App Properties
     app.frigate_config = frigate_config
+    app.camera_patches = CameraPatchRuntime(lambda: app.frigate_config)
     # snapshot the port nginx bound at startup, the live config can be swapped
     app.auth_internal_port = frigate_config.networking.listen.internal_port
     app.genai_manager = GenAIClientManager(frigate_config)
