@@ -1,3 +1,5 @@
+> **Unofficial Camera Patches fork** · Use [camera-patches/native-dev](https://github.com/Zekiah-A/frigate-camera-patches/tree/camera-patches/native-dev) for the integrated build and [provider documentation](https://github.com/Zekiah-A/frigate-camera-patches/blob/camera-patches/native-dev/docs/docs/development/camera-patch-providers.md).
+
 <p align="center">
   <img align="center" alt="logo" src="docs/static/img/branding/frigate.png">
 </p>
