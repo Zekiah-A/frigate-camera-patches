@@ -31,6 +31,11 @@ export class WsMocker {
     });
   }
 
+  async disconnect() {
+    if (!this.mockWs) throw new Error("No connected socket");
+    await this.mockWs.close();
+  }
+
   private handleClientMessage(raw: string) {
     let data: { topic: string; payload?: unknown; message?: string };
     try {

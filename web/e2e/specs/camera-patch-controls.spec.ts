@@ -1,3 +1,4 @@
+import { viewerProfile } from "../fixtures/mock-data/profile";
 import { expect, test } from "../fixtures/frigate-test";
 import {
   installWsFrameCapture,
@@ -156,3 +157,74 @@ test("the directional joystick sends native PTZ commands and stops on release", 
     })
     .toEqual(["MOVE_RIGHT", "STOP"]);
 });
+
+test("viewers can read controls but cannot send commands", async ({
+  frigateApp,
+}) => {
+  test.skip(frigateApp.isMobile, "Desktop view");
+  const { page } = frigateApp;
+  await page.route("**/profile", (route) =>
+    route.fulfill({ json: viewerProfile() }),
+  );
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Stop siren" })).toBeDisabled();
+});
+
+test("a joystick move held across reconnect is never replayed", async ({
+  frigateApp,
+}) => {
+  test.skip(frigateApp.isMobile, "Keyboard gesture");
+  const { page, ws } = frigateApp;
+  const stick = page.getByRole("group", { name: "Pan and tilt joystick" });
+  await stick.focus();
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await ws.disconnect();
+  await page.keyboard.down("ArrowRight");
+  await page.clock.fastForward(1500);
+  await expect
+    .poll(
+      async () =>
+        (await readWsFrames(page)).filter((frame) =>
+          frame.includes("onConnect"),
+        ).length,
+    )
+    .toBeGreaterThan(1);
+  await page.keyboard.up("ArrowRight");
+  await waitForWsFrame(page, (frame) => frame.includes("STOP"));
+  expect(
+    (await readWsFrames(page)).some((frame) => frame.includes("MOVE_RIGHT")),
+  ).toBe(false);
+});
+
+for (const event of [
+  "pointercancel",
+  "lostpointercapture",
+  "blur",
+  "pagehide",
+  "visibilitychange",
+]) {
+  test(`joystick stops on ${event}`, async ({ frigateApp }) => {
+    test.skip(frigateApp.isMobile, "Desktop pointer");
+    const { page } = frigateApp;
+    const stick = page.getByRole("group", { name: "Pan and tilt joystick" });
+    await stick.hover({ position: { x: 68, y: 40 } });
+    await page.mouse.down();
+    await waitForWsFrame(page, (frame) => frame.includes("MOVE_RIGHT"));
+    if (event === "pointercancel" || event === "lostpointercapture") {
+      await stick.dispatchEvent(event, { pointerId: 1 });
+    } else if (event === "visibilitychange") {
+      await page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+    } else {
+      await page.evaluate(
+        (type) => window.dispatchEvent(new Event(type)),
+        event,
+      );
+    }
+    await waitForWsFrame(page, (frame) => frame.includes("STOP"));
+    await page.mouse.up();
+  });
+}

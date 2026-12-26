@@ -43,7 +43,7 @@ function ControlRow({
     String(control.duration?.default ?? ""),
   );
   const value = state[control.state_key ?? control.id];
-  const useDuration = (choice: string | boolean | null) =>
+  const needsDuration = (choice: string | boolean | null) =>
     !!control.duration &&
     (!control.duration_values?.length ||
       control.duration_values.includes(String(choice)));
@@ -54,7 +54,7 @@ function ControlRow({
       Number(duration) <= control.duration.maximum);
   const disabled = busy || (control.requires_admin && !isAdmin);
   const send = (choice: string | boolean | null) =>
-    submit(choice, useDuration(choice) ? Number(duration) : undefined);
+    submit(choice, needsDuration(choice) ? Number(duration) : undefined);
   const status =
     typeof value === "boolean"
       ? t(value ? "patches.on" : "patches.off")
@@ -89,7 +89,9 @@ function ControlRow({
             key={option.value}
             size="sm"
             aria-pressed={value === option.value}
-            disabled={disabled || (useDuration(option.value) && !validDuration)}
+            disabled={
+              disabled || (needsDuration(option.value) && !validDuration)
+            }
             onClick={() => void send(option.value)}
           >
             {option.label}
