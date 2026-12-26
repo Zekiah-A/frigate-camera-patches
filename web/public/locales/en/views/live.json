@@ -7,6 +7,7 @@
   "twoWayTalk": {
     "enable": "Enable Two Way Talk",
     "disable": "Disable Two Way Talk",
+    "hold": "Hold to talk",
     "requiresWebRTC": "Two-way talk requires WebRTC, which is unavailable",
     "error": {
       "microphone": "Two-way talk could not access your microphone",
@@ -18,6 +19,10 @@
     "disable": "Disable Camera Audio"
   },
   "ptz": {
+    "joystick": {
+      "label": "Pan and tilt joystick",
+      "instructions": "Drag or hold arrow keys to move. Release to stop."
+    },
     "move": {
       "clickMove": {
         "label": "Click in the frame to center the camera",
@@ -245,5 +250,20 @@
       "description": "This camera group has no assigned or enabled cameras.",
       "buttonText": "Manage Groups"
     }
+  },
+  "patches": {
+    "controls": "Camera controls",
+    "controlsButton": "Controls",
+    "move": "Move",
+    "on": "On",
+    "off": "Off",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "seconds": "Seconds",
+    "unknown": "Unknown",
+    "acknowledged": "{{control}} command accepted",
+    "failed": "{{control}} command failed",
+    "unavailable": "Camera state unavailable",
+    "loading": "Reading camera state…"
   }
 }

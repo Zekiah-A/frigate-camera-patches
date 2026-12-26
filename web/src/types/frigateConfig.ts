@@ -50,6 +50,7 @@ export type LiveTranscodeConfig = {
 };
 
 export interface CameraConfig {
+  patches?: { id: string }[];
   friendly_name: string;
   audio: {
     enabled: boolean;
@@ -124,6 +125,7 @@ export interface CameraConfig {
     quality: number;
     streams: { [key: string]: string };
     transcode: LiveTranscodeConfig;
+    push_to_talk: boolean;
   };
   lpr: {
     enabled: boolean;
@@ -203,6 +205,7 @@ export interface CameraConfig {
     };
   };
   onvif: {
+    joystick: boolean;
     autotracking: {
       calibrate_on_startup: boolean;
       enabled: boolean;

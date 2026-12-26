@@ -234,6 +234,10 @@
   "live": {
     "label": "Live playback",
     "description": "Settings used by the Web UI to control live stream selection, resolution and quality.",
+    "push_to_talk": {
+      "label": "Hold to talk",
+      "description": "Transmit microphone audio only while the live talk button is held."
+    },
     "streams": {
       "label": "Live stream names",
       "description": "Mapping of configured stream names to restream/go2rtc names used for live playback."
@@ -894,6 +898,10 @@
       "label": "ONVIF profile",
       "description": "Specific ONVIF media profile to use for PTZ control, matched by token or name. If not set, the first profile with valid PTZ configuration is selected automatically."
     },
+    "joystick": {
+      "label": "PTZ joystick",
+      "description": "Show a directional joystick in Live view on cameras with ONVIF pan and tilt."
+    },
     "autotracking": {
       "label": "Autotracking",
       "description": "Automatically track moving objects and keep them centered in the frame using PTZ camera movements.",
@@ -941,6 +949,18 @@
     "ignore_time_mismatch": {
       "label": "Ignore time mismatch",
       "description": "Ignore time synchronization differences between camera and Frigate server for ONVIF communication."
+    }
+  },
+  "patches": {
+    "label": "Camera Patches",
+    "description": "Optional controls from bundled camera patch providers.",
+    "id": {
+      "label": "Provider",
+      "description": "Identifier of a bundled camera patch provider."
+    },
+    "settings": {
+      "label": "Provider Settings",
+      "description": "Provider-specific settings. Use references for credentials."
     }
   },
   "type": {
