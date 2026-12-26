@@ -149,8 +149,6 @@ class NetSdkPatch(CameraPatch):
         self._base_url = URL.build(scheme="http", host=config.host, port=config.port)
         self._auth = aiohttp.BasicAuth(config.username, password, encoding="utf-8")
         self._session: aiohttp.ClientSession | None = None
-        self._settings_lock = asyncio.Lock()
-        self._siren_lock = asyncio.Lock()
 
     async def _request(
         self, path: str, body: dict[str, JsonValue] | None = None
@@ -222,46 +220,37 @@ class NetSdkPatch(CameraPatch):
         self, control: str, value: JsonValue, duration: int | None = None
     ) -> None:
         """Run an allowlisted command and verify settings when readback is available."""
-        # Let siren commands proceed while other settings are being read back.
-        lock = (
-            self._siren_lock
-            if control in ("siren_on", "siren_off")
-            else self._settings_lock
-        )
-        async with lock:
-            if control in _TOGGLES:
-                if type(value) is not bool or duration is not None:
-                    raise PatchError(422, "Expected a boolean NetSDK setting")
-                path, key = _TOGGLES[control]
-                await self._request(path, {key: value})
-                if self._boolean_setting(await self._request(path), key) is not value:
-                    raise PatchError(
-                        502, "Camera NetSDK setting did not match readback"
-                    )
-                return
+        if control in _TOGGLES:
+            if type(value) is not bool or duration is not None:
+                raise PatchError(422, "Expected a boolean NetSDK setting")
+            path, key = _TOGGLES[control]
+            await self._request(path, {key: value})
+            if self._boolean_setting(await self._request(path), key) is not value:
+                raise PatchError(502, "Camera NetSDK setting did not match readback")
+            return
 
-            if value is not None or (
-                duration is not None and control not in ("light_on", "siren_on")
-            ):
-                raise PatchError(422, "Unexpected NetSDK button arguments")
-            if control == "light_on":
-                await self._set_light("ON", self._duration(duration, _LIGHT_DURATION))
-            elif control == "light_off":
-                await self._set_light("OFF", 300)
-            elif control == "light_auto":
-                await self._restore_smart_light()
-            elif control == "siren_on":
-                await self._request(
-                    _SIREN,
-                    {
-                        "Operate": "ON",
-                        "DurSec": self._duration(duration, _SIREN_DURATION),
-                    },
-                )
-            elif control == "siren_off":
-                await self._request(_SIREN, {"Operate": "OFF", "DurSec": 1})
-            else:
-                raise PatchError(422, "Unknown NetSDK control")
+        if value is not None or (
+            duration is not None and control not in ("light_on", "siren_on")
+        ):
+            raise PatchError(422, "Unexpected NetSDK button arguments")
+        if control == "light_on":
+            await self._set_light("ON", self._duration(duration, _LIGHT_DURATION))
+        elif control == "light_off":
+            await self._set_light("OFF", 300)
+        elif control == "light_auto":
+            await self._restore_smart_light()
+        elif control == "siren_on":
+            await self._request(
+                _SIREN,
+                {
+                    "Operate": "ON",
+                    "DurSec": self._duration(duration, _SIREN_DURATION),
+                },
+            )
+        elif control == "siren_off":
+            await self._request(_SIREN, {"Operate": "OFF", "DurSec": 1})
+        else:
+            raise PatchError(422, "Unknown NetSDK control")
 
     async def _set_light(self, operation: str, seconds: int) -> None:
         await self._request(_LIGHT, {"Operate": operation, "DurSec": seconds})

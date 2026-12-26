@@ -111,6 +111,37 @@ class TestCameraPatchRuntime(unittest.IsolatedAsyncioTestCase):
         self.runtime.start()
         self.addAsyncCleanup(self.runtime.close)
 
+    async def test_commands_wait_for_readback_and_shutdown_closes_provider(self):
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def read(provider):
+            started.set()
+            await release.wait()
+            return {}
+
+        with patch.object(MockPatch, "state", read):
+            status = asyncio.create_task(self.runtime.status("front"))
+            await asyncio.wait_for(started.wait(), timeout=2)
+            command = asyncio.create_task(
+                self.runtime.command(
+                    "front", "example", "stop", PatchCommand(value=None)
+                )
+            )
+            await asyncio.sleep(0)
+            self.assertFalse(command.done())
+            self.assertEqual(MockPatch.actions, [])
+            release.set()
+            await asyncio.gather(status, command)
+        await self.runtime.close()
+        self.assertEqual(MockPatch.closed, ["front"])
+
+    async def test_missing_camera_does_not_dispatch(self):
+        with self.assertRaises(PatchError) as error:
+            await self.runtime.status("missing")
+        self.assertEqual(error.exception.status_code, 404)
+        self.assertEqual(MockPatch.actions, [])
+
     async def test_state_only_exposes_advertised_device_readback(self):
         result = (await self.runtime.status("front")).patches[0]
         self.assertTrue(result.available)
