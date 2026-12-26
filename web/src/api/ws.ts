@@ -254,12 +254,11 @@ export function useWs(watchTopic: string, publishTopic: string) {
   const value = { payload: payload ?? null };
 
   const send = useCallback(
-    (payload: unknown, retain = false) => {
-      sendJsonMessage({
-        topic: publishTopic || watchTopic,
-        payload,
-        retain,
-      });
+    (payload: unknown, retain = false, buffer = true) => {
+      sendJsonMessage(
+        { topic: publishTopic || watchTopic, payload, retain },
+        buffer,
+      );
     },
     [sendJsonMessage, watchTopic, publishTopic],
   );
@@ -455,7 +454,7 @@ export function useZoneState(
 
 export function usePtzCommand(camera: string): {
   payload: string;
-  send: (payload: string, retain?: boolean) => void;
+  send: (payload: string, retain?: boolean, buffer?: boolean) => void;
 } {
   const {
     value: { payload },

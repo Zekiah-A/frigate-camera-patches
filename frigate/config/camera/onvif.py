@@ -122,6 +122,11 @@ class OnvifConfig(FrigateBaseModel):
         title="ONVIF profile",
         description="Specific ONVIF media profile to use for PTZ control, matched by token or name. If not set, the first profile with valid PTZ configuration is selected automatically.",
     )
+    joystick: bool = Field(
+        default=False,
+        title="PTZ joystick",
+        description="Show a directional joystick in Live view on cameras with ONVIF pan and tilt.",
+    )
     autotracking: PtzAutotrackConfig = Field(
         default_factory=PtzAutotrackConfig,
         title="Autotracking",

@@ -1,4 +1,5 @@
 import { usePtzCommand } from "@/api/ws";
+import PtzJoystick from "@/components/overlay/PtzJoystick";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -39,12 +40,14 @@ export default function PtzControlPanel({
   className,
   camera,
   enabled,
+  showJoystick,
   clickOverlay,
   setClickOverlay,
 }: {
   className?: string;
   camera: string;
   enabled: boolean;
+  showJoystick: boolean;
   clickOverlay: boolean;
   setClickOverlay: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
@@ -136,6 +139,10 @@ export default function PtzControlPanel({
         isMobile && "landscape:ml-12",
       )}
     >
+      {enabled && showJoystick && ptz?.features?.includes("pt") && (
+        <PtzJoystick key={camera} sendPtz={sendPtz} />
+      )}
+
       {ptz?.features?.includes("pt") && (
         <>
           <TooltipButton
