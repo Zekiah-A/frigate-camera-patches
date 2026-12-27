@@ -1,6 +1,7 @@
 """Tests that /auth takes the role and revocation state from the user, not the JWT."""
 
 import os
+import secrets
 import time
 from datetime import datetime
 from types import SimpleNamespace
@@ -16,6 +17,7 @@ from frigate.config.camera.updater import CameraConfigUpdatePublisher
 from frigate.const import JWT_SECRET_ENV_VAR
 from frigate.models import Event, Recordings, ReviewSegment, User
 from frigate.test.http_api.base_http_test import AuthTestClient, BaseTestHttp
+from frigate.util.env import FRIGATE_ENV_VARS
 
 PASSWORD = "correct-horse-battery"
 
@@ -97,6 +99,38 @@ class TestAuthJwtRole(BaseTestHttp):
         resp = client.get("/auth", headers=headers)
         client.cookies.clear()
         return resp
+
+    def test_proxy_viewer_requires_secret_and_preserves_native_auth(self):
+        app = self._create_app()
+        key = secrets.token_hex(32)
+        headers = {
+            "x-server-port": "8971",
+            "remote-user": "admin",
+            "remote-role": "admin",
+        }
+        with AuthTestClient(app) as client, patch.dict(FRIGATE_ENV_VARS, clear=True):
+
+            def check():
+                return client.get("/auth", headers=headers)
+
+            headers["x-proxy-secret"] = key
+            self.assertEqual(check().status_code, 401)
+            FRIGATE_ENV_VARS["FRIGATE_VIEWER_PROXY_SECRET"] = key
+            for invalid in ("", "wrong"):
+                headers["x-proxy-secret"] = invalid
+                self.assertEqual(check().status_code, 401)
+            del headers["x-proxy-secret"]
+            self.assertEqual(check().status_code, 401)
+            headers["x-proxy-secret"] = key
+            result = check()
+            self.assertEqual(result.status_code, 202)
+            self.assertEqual(result.headers["remote-role"], "viewer")
+            self.assertEqual(result.headers["remote-user"], "proxy-viewer")
+            headers["authorization"] = "Bearer invalid"
+            self.assertEqual(check().status_code, 401)
+            del headers["authorization"]
+            client.cookies.set("frigate_token", self._token(app, "admin", "admin"))
+            self.assertEqual(check().headers["remote-role"], "admin")
 
     def test_configured_role_is_accepted(self):
         app = self._create_app()

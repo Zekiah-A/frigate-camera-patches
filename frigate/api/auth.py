@@ -44,6 +44,7 @@ from frigate.const import (
 )
 from frigate.models import User
 from frigate.notices import raise_notice
+from frigate.util.env import FRIGATE_ENV_VARS
 from frigate.util.live_streams import is_transcode_stream_name
 from frigate.util.origin import origin_allowed
 
@@ -818,6 +819,32 @@ def auth(request: Request):
         encoded_token = request.cookies[JWT_COOKIE_NAME]
 
     if encoded_token is None:
+        # Only the designated proxy may supply a viewer session. Never take
+        # a username or a role from the client, or override native credentials.
+        viewer_secret = FRIGATE_ENV_VARS.get("FRIGATE_VIEWER_PROXY_SECRET")
+        if (
+            viewer_secret
+            and proxy_config.auth_secret is None
+            and "authorization" not in request.headers
+            and "viewer" in auth_config.roles
+            and secrets.compare_digest(
+                request.headers.get("x-proxy-secret", "").encode(),
+                viewer_secret.encode(),
+            )
+        ):
+            deny_status = deny_response_for_media_uri(
+                original_url, "viewer", frigate_config
+            )
+            if deny_status is None:
+                deny_status = deny_response_for_go2rtc_stream(
+                    original_url, "viewer", request
+                )
+            if deny_status is not None:
+                return Response("", status_code=deny_status)
+            success_response.headers["remote-user"] = "proxy-viewer"
+            success_response.headers["remote-role"] = "viewer"
+            return success_response
+
         logger.debug("No jwt token found")
         return fail_response
 
